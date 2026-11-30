@@ -47,9 +47,9 @@ require:    &allDependencies
     - javax.servlet -> javax.servlet-api 3.0.1
     - jakarta.servlet -> jakarta.servlet-api 6.0.0
     - org.apache.ivy -> ivy 2.5.2
-    - org.bouncycastle -> bcprov-jdk18on 1.78.1
-    - org.bouncycastle -> bcpkix-jdk18on 1.78.1
-    - org.bouncycastle -> bcutil-jdk18on 1.78.1
+    - org.bouncycastle -> bcprov-jdk18on 1.85
+    - org.bouncycastle -> bcpkix-jdk18on 1.85
+    - org.bouncycastle -> bcutil-jdk18on 1.85
     - org.codehaus.groovy -> groovy 3.0.25
     - org.codehaus.groovy -> groovy-xml 3.0.25
     - org.eclipse.jdt -> org.eclipse.jdt.core 3.44.0
