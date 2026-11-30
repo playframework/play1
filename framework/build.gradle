@@ -22,7 +22,7 @@ plugins {
 }
 
 group 'com.nosto.play'
-version '1.8.0-nosto-GA-15'
+version '1.8.1-nosto-GA-15'
 
 java {
     withSourcesJar()
