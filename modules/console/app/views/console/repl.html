@@ -11,21 +11,15 @@
     <body>
         
         <h1>REPL</h1>
-	%{if (action.contains("java")) {  %}
 	<h2>-Java</h2>
-        %{ } else{   }%
-        <h2>-Scala</h2>
-        %{ } }%
 
 	#{navigation /}
-	#{if (action.contains("java"))}
 	<ul>
 	<li>Beanshell does not like generics</li>
 	<li>JPA ehanced code is not visible, therefore<br/>
 	use findAll(User.class) instead of User.findAll()<br/>
 	find(User.class) instead of User.find() etc.</li>
 	</ul>
-	#{/if}
 	<p>
 	<form action="${action}" method="POST">
 		  <textarea rows="20" cols="90" name="script">${script}</textarea> 
@@ -45,21 +39,14 @@
         #{if error}
             <div id="error">
 		<h3>Oops, ${error.message}</h3>
-		%{if (script.split('\n').size()>=2) {  
-			if (action.contains("java")) { 
-				try { %} 
-					<div class="print">${script.split('\n')[error.getErrorLineNumber()-2]}</div>
-				%{ } catch (NullPointerException ex)  { %}
-                			<div class="print">${trace}</div>
-				%{ } }%
-				%{ } else{  try { }%
-                			<div class="print">${script.split('\n')[error.line-3]}</div>
-				%{ } catch (Exception ex) { }%
-					<div class="print">${trace}</div>
-				%{ } }%
+		%{if (script.split('\n').size()>=2) {
+			try { %}
+				<div class="print">${script.split('\n')[error.getErrorLineNumber()-2]}</div>
+			%{ } catch (NullPointerException ex) { %}
+				<div class="print">${trace}</div>
 			%{ } }%
-		%{ } else{   }%
-                	<div class="print">${script}</div>
+		%{ } else{ }%
+			<div class="print">${script}</div>
 		%{ } }%
             </div>
         #{/if}

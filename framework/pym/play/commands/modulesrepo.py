@@ -296,10 +296,10 @@ def list(app, args):
         print("~")
 
     print("~ To install one of these modules use:")
-    print("~ play install module-version (eg: play install scala-1.0)")
+    print("~ play install module-version (eg: play install gwt-1.0)")
     print("~")
     print("~ Or you can just install the default release of a module using:")
-    print("~ play install module (eg: play install scala)")
+    print("~ play install module (eg: play install gwt)")
     print("~")
 
 

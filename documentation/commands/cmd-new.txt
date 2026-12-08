@@ -22,7 +22,7 @@
 ~ ~~~~~~~~
 ~ --with module_list:
 ~ Automatically enable this set of module for the newly created application
-~ For example: play new myApp --with scala,crud`
+~ For example: play new myApp --with crud`
 ~
 ~ This modules must be available in the framework local modules repository.
 ~ (using play install)

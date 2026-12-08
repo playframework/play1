@@ -66,13 +66,13 @@ bc. gbo-mac:~ guillaume$ play list-modules
 
 You can install a module locally using the @play install {module}-{version}@ command. Installing a module locally allows you to use it from several application without having to install a different copy in each application. It is useful for large modules that are more like framework extensions than extensions to your application.
 
-For example, to install Scala support in the framework, use:
+For example, to install the GWT module locally, use:
 
-bc. play install scala-head
+bc. play install gwt-head
 
 By convention the @head@ version is the unstable version of the module. You can also install the default version of a module by omitting the version information. For example:
 
-bc. play install scala
+bc. play install gwt
 
 Modules installed this way are downloaded to the @/modules@ directory of your framework installation. 
 
