@@ -321,7 +321,6 @@ bc. # Application dependencies
     
 require:
     - play
-    - play -> scala 0.8
     - org.jbpm -> jbpm-persistence-jpa 5.0.0:
         exclude:
             - javassist -> javassist *

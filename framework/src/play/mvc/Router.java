@@ -11,7 +11,6 @@ import play.exceptions.NoRouteFoundException;
 import play.mvc.results.NotFound;
 import play.mvc.results.RenderStatic;
 import play.templates.TemplateLoader;
-import play.utils.Default;
 import play.utils.Utils;
 import play.vfs.VirtualFile;
 
@@ -639,8 +638,6 @@ public class Router {
                                 } catch (UnsupportedEncodingException ex) {
                                 }
                             }
-                        } else if (value.getClass().equals(Default.class)) {
-                            // Skip defaults in queryString
                         } else {
                             try {
                                 queryString.append(URLEncoder.encode(key, encoding));

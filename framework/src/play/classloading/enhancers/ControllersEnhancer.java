@@ -10,7 +10,6 @@ import javassist.CtClass;
 import javassist.CtField;
 import javassist.CtMethod;
 import javassist.Modifier;
-import javassist.NotFoundException;
 import javassist.bytecode.annotation.Annotation;
 import javassist.expr.ExprEditor;
 import javassist.expr.FieldAccess;
@@ -71,60 +70,19 @@ public class ControllersEnhancer extends Enhancer {
                 }
             }
 
-            // Perhaps it is a scala-generated method ?
-            if (ctMethod.getName().contains("$")) {
-                isHandler = true;
-            } else {
-                if (ctClass.getName().endsWith("$") && ctMethod.getParameterTypes().length == 0) {
-                    try {
-                        ctClass.getField(ctMethod.getName());
-                        isHandler = true;
-                    } catch (NotFoundException e) {
-                        // ok
-                    }
+            // Auto redirect -->
+            if (Modifier.isPublic(ctMethod.getModifiers()) && Modifier.isStatic(ctMethod.getModifiers()) && ctMethod.getReturnType().equals(CtClass.voidType) && !isHandler) {
+                try {
+                    ctMethod.insertBefore(
+                            "if(!play.classloading.enhancers.ControllersEnhancer.ControllerInstrumentation.isActionCallAllowed()) {"
+                            + "play.mvc.Controller.redirect(\"" + ctClass.getName().replace("$", "") + "." + ctMethod.getName() + "\", $args);"
+                            + generateValidReturnStatement(ctMethod.getReturnType()) + "}"
+                            + "play.classloading.enhancers.ControllersEnhancer.ControllerInstrumentation.stopActionCall();");
+
+                } catch (Exception e) {
+                    Logger.error(e, "Error in ControllersEnhancer. %s.%s has not been properly enhanced (auto-redirect).", applicationClass.name, ctMethod.getName());
+                    throw new UnexpectedException(e);
                 }
-            }
-
-            if (isScalaObject(ctClass)) {
-
-                // Auto reverse -->
-                if (Modifier.isPublic(ctMethod.getModifiers()) && ((ctClass.getName().endsWith("$") && !ctMethod.getName().contains("$default$"))) && !isHandler) {
-                    try {
-                        ctMethod.insertBefore(
-                                "if(play.mvc.Controller._currentReverse.get() != null) {"
-                                + "play.mvc.Controller.redirect(\"" + ctClass.getName().replace("$", "") + "." + ctMethod.getName() + "\", $args);"
-                                + generateValidReturnStatement(ctMethod.getReturnType())
-                                + "}");
-
-                        ctMethod.insertBefore(
-                                "((java.util.Stack)play.classloading.enhancers.ControllersEnhancer.currentAction.get()).push(\"" + ctClass.getName().replace("$", "") + "." + ctMethod.getName() + "\");");
-
-                        ctMethod.insertAfter(
-                                "((java.util.Stack)play.classloading.enhancers.ControllersEnhancer.currentAction.get()).pop();", true);
-
-                    } catch (Exception e) {
-                        Logger.error(e, "Error in ControllersEnhancer. %s.%s has not been properly enhanced (auto-reverse).", applicationClass.name, ctMethod.getName());
-                        throw new UnexpectedException(e);
-                    }
-                }
-
-            } else {
-
-                // Auto redirect -->
-                if (Modifier.isPublic(ctMethod.getModifiers()) && Modifier.isStatic(ctMethod.getModifiers()) && ctMethod.getReturnType().equals(CtClass.voidType) && !isHandler) {
-                    try {
-                        ctMethod.insertBefore(
-                                "if(!play.classloading.enhancers.ControllersEnhancer.ControllerInstrumentation.isActionCallAllowed()) {"
-                                + "play.mvc.Controller.redirect(\"" + ctClass.getName().replace("$", "") + "." + ctMethod.getName() + "\", $args);"
-                                + generateValidReturnStatement(ctMethod.getReturnType()) + "}"
-                                + "play.classloading.enhancers.ControllersEnhancer.ControllerInstrumentation.stopActionCall();");
-
-                    } catch (Exception e) {
-                        Logger.error(e, "Error in ControllersEnhancer. %s.%s has not been properly enhanced (auto-redirect).", applicationClass.name, ctMethod.getName());
-                        throw new UnexpectedException(e);
-                    }
-                }
-
             }
 
             // Enhance global catch to avoid potential unwanted catching of play.mvc.results.Result

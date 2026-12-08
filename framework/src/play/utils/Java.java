@@ -62,7 +62,7 @@ public class Java {
             String sourceName = ((SourceFileAttribute) ctClass.getClassFile().getAttribute("SourceFile")).getFileName();
             return new String[] { ctClass.getName(), sourceName };
         } catch (Exception e) {
-            throw new UnexpectedException("Cannot read a scala generated class using javassist", e);
+            throw new UnexpectedException("Cannot read a generated class using javassist", e);
         }
     }
 
@@ -164,9 +164,6 @@ public class Java {
             m.setAccessible(true);
             if (Modifier.isStatic(m.getModifiers())) {
                 return m.invoke(null, args);
-            } else {
-                Object instance = m.getDeclaringClass().getDeclaredField("MODULE$").get(null);
-                return m.invoke(instance, args);
             }
         }
         throw new NoSuchMethodException(method);

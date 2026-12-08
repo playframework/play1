@@ -35,10 +35,6 @@ public class ContinuationEnhancer extends Enhancer {
 
     @Override
     public void enhanceThisClass(ApplicationClass applicationClass) throws Exception {
-        if (isScala(applicationClass)) {
-            return;
-        }
-
         CtClass ctClass = makeClass(applicationClass);
 
         if (!ctClass.subtypeOf(classPool.get(ControllersEnhancer.ControllerSupport.class.getName()))) {

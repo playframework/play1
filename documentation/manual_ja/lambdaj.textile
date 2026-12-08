@@ -1,6 +1,6 @@
 h1. Some functional programming techniques
 
-Play supports the Scala programming language. One great thing (but not the only one) about Scala is that it is a mixed imperative/functional language that makes it possible to solve a lot of problems in a functional way.
+Scala is a mixed imperative/functional language that makes it possible to solve a lot of problems in a functional way.
 
 But now, what if you prefer keep using Java with Play? Could we bring some of the nice features of Scala to Java as well ? This section describes Play’s "lambdaj":http://code.google.com/p/lambdaj/ support.
 

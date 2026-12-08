@@ -43,7 +43,7 @@ public class PropertiesEnhancer extends Enhancer {
 
         addDefaultConstructor(ctClass);
 
-        if (generateAccessors && !isScala(applicationClass)) { // Temporary hack for Scala: skip generating getters/setters
+        if (generateAccessors) {
             generateAccessors(ctClass);
             addDefaultConstructor2(ctClass);
             interceptAllFieldsAccess(ctClass);
