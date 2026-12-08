@@ -25,13 +25,12 @@ public class LocalvariablesNamesEnhancer extends Enhancer {
 
     @Override
     public void enhanceThisClass(ApplicationClass applicationClass) throws Exception {
-        if (isAnon(applicationClass) || isScala(applicationClass)) {
+        if (isAnon(applicationClass)) {
             return;
         }
 
         CtClass ctClass = makeClass(applicationClass);
-        if (!ctClass.subtypeOf(classPool.get(LocalVariablesSupport.class.getName()))
-                && !ctClass.getName().matches("^controllers\\..*\\$class$")) {
+        if (!ctClass.subtypeOf(classPool.get(LocalVariablesSupport.class.getName()))) {
             return;
         }
 

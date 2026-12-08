@@ -25,7 +25,7 @@ public class LocalvariablesNamesEnhancerJava7 extends LocalvariablesNamesEnhance
         }
 
         CtClass ctClass = makeClass(applicationClass);
-        if (!ctClass.subtypeOf(classPool.get(LocalVariablesSupport.class.getName())) && !ctClass.getName().matches("^controllers\\..*\\$class$")) {
+        if (!ctClass.subtypeOf(classPool.get(LocalVariablesSupport.class.getName()))) {
             return;
         }
 
@@ -101,7 +101,7 @@ public class LocalvariablesNamesEnhancerJava7 extends LocalvariablesNamesEnhance
                 ctClass.addField(signature);
             }
 
-            if (localVariableAttribute == null || isScala(applicationClass)) {
+            if (localVariableAttribute == null) {
                 continue;
             }
 

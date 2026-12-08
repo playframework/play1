@@ -17,14 +17,7 @@ public class SigEnhancer extends Enhancer {
 
     @Override
     public void enhanceThisClass(ApplicationClass applicationClass) throws Exception {
-        if (isScala(applicationClass)) {
-            return;
-        }
-
         CtClass ctClass = makeClass(applicationClass);
-        if (isScalaObject(ctClass)) {
-            return;
-        }
 
         StringBuilder sigChecksum = new StringBuilder();
 
@@ -62,19 +55,6 @@ public class SigEnhancer extends Enhancer {
         if (ctClass.getClassInitializer() != null) {
             sigChecksum.append("Static Code->");
             for (CodeIterator i = ctClass.getClassInitializer().getMethodInfo().getCodeAttribute().iterator(); i.hasNext();) {
-                int index = i.next();
-                int op = i.byteAt(index);
-                sigChecksum.append(op);
-                if (op == Opcode.LDC) {
-                    sigChecksum.append("[").append(i.get().getConstPool().getLdcValue(i.byteAt(index + 1))).append("]");
-                }
-                sigChecksum.append(".");
-            }
-        }
-
-        if (ctClass.getName().endsWith("$")) {
-            sigChecksum.append("Singletons->");
-            for (CodeIterator i = ctClass.getDeclaredConstructors()[0].getMethodInfo().getCodeAttribute().iterator(); i.hasNext();) {
                 int index = i.next();
                 int op = i.byteAt(index);
                 sigChecksum.append(op);

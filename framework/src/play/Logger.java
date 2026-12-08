@@ -574,12 +574,6 @@ public class Logger {
                     if (se.getClassName().startsWith("com.mchange.v2.c3p0.")) {
                         continue; // not very interesting
                     }
-                    if (se.getClassName().startsWith("scala.tools.")) {
-                        continue; // not very interesting
-                    }
-                    if (se.getClassName().startsWith("scala.collection.")) {
-                        continue; // not very interesting
-                    }
                     cleanTrace.add(se);
                 }
                 toClean.setStackTrace(cleanTrace.toArray(new StackTraceElement[cleanTrace.size()]));

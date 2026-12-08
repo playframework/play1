@@ -61,7 +61,6 @@ import play.mvc.results.Result;
 import play.mvc.results.Unauthorized;
 import play.templates.Template;
 import play.templates.TemplateLoader;
-import play.utils.Default;
 import play.utils.Java;
 import play.vfs.VirtualFile;
 
@@ -693,29 +692,10 @@ public class Controller implements PlayController, ControllerSupport, LocalVaria
             String[] names = Java.parameterNames(actionMethod);
             for (int i = 0; i < names.length && i < args.length; i++) {
                 Annotation[] annotations = actionMethod.getParameterAnnotations()[i];
-                boolean isDefault = false;
-                try {
-                    Method defaultMethod = actionMethod.getDeclaringClass()
-                            .getDeclaredMethod(actionMethod.getName() + "$default$" + (i + 1));
-                    // Patch for scala defaults
-                    if (!Modifier.isStatic(actionMethod.getModifiers()) && actionMethod.getDeclaringClass().getSimpleName().endsWith("$")) {
-                        Object instance = actionMethod.getDeclaringClass().getDeclaredField("MODULE$").get(null);
-                        if (defaultMethod.invoke(instance).equals(args[i])) {
-                            isDefault = true;
-                        }
-                    }
-                } catch (NoSuchMethodException e) {
-                    //
-                }
 
                 // Bind the argument
 
-                if (isDefault) {
-                    newArgs.put(names[i], new Default(args[i]));
-                } else {
-                    Unbinder.unBind(newArgs, args[i], names[i], annotations);
-                }
-
+                Unbinder.unBind(newArgs, args[i], names[i], annotations);
             }
             try {
 
