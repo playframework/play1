@@ -375,7 +375,7 @@ public class Play {
 
     private static void extractHttpPort() {
         String javaCommand = System.getProperty("sun.java.command", "");
-        jregex.Matcher m = new jregex.Pattern(".* --http.port=({port}\\d+)").matcher(javaCommand);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(".* --http.port=(?<port>\\d+)").matcher(javaCommand);
         if (m.matches()) {
             configuration.setProperty("http.port", m.group("port"));
         }

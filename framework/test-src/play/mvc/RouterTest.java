@@ -7,6 +7,7 @@ import play.mvc.Http.Request;
 import play.mvc.results.NotFound;
 import play.mvc.results.RenderStatic;
 
+import java.util.Map;
 import java.util.Properties;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -136,5 +137,27 @@ public class RouterTest {
             return false;
         }
         return false;
+    }
+
+    @Test
+    public void test_routeArgNameWithUnderscore() {
+        Router.routes.clear();
+        Router.addRoute("GET", "/users/{<[0-9]+>user_id}", "Users.show");
+
+        Map<String, String> args = Router.route("GET", "/users/42");
+
+        assertThat(args).containsEntry("user_id", "42");
+        assertThat(args).containsEntry("action", "Users.show");
+    }
+
+    @Test
+    public void test_routeWildcardPathArgWithUnderscore() {
+        Router.routes.clear();
+        Router.addRoute("GET", "/wild/{_}", "Application.wild");
+
+        Map<String, String> args = Router.route("GET", "/wild/anything");
+
+        assertThat(args).containsEntry("_", "anything");
+        assertThat(args).containsEntry("action", "Application.wild");
     }
 }

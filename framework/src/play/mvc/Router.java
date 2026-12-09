@@ -1,8 +1,5 @@
 package play.mvc;
 
-import jregex.Matcher;
-import jregex.Pattern;
-import jregex.REFlags;
 import org.apache.commons.lang3.StringUtils;
 import play.Logger;
 import play.Play;
@@ -21,6 +18,8 @@ import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -28,12 +27,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public class Router {
 
-    static final Pattern routePattern = new Pattern(
-            "^({method}GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD|WS|\\*)[(]?({headers}[^)]*)(\\))?\\s+({path}.*/[^\\s]*)\\s+({action}[^\\s(]+)({params}.+)?(\\s*)$");
+    static final Pattern routePattern = Pattern.compile(
+            "^(?<method>GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD|WS|\\*)[(]?(?<headers>[^)]*)(\\))?\\s+(?<path>.*/[^\\s]*)\\s+(?<action>[^\\s(]+)(?<params>.+)?(\\s*)$");
     /**
      * Pattern used to locate a method override instruction in request.querystring
      */
-    static final Pattern methodOverride = new Pattern("^.*x-http-method-override=({method}GET|PUT|POST|PATCH|DELETE).*$");
+    static final Pattern methodOverride = Pattern.compile("^.*x-http-method-override=(?<method>GET|PUT|POST|PATCH|DELETE).*$");
     /**
      * Timestamp the routes file was last loaded at.
      */
@@ -362,7 +361,7 @@ public class Router {
         }
         // request method may be overridden if a x-http-method-override parameter
         // is given
-        if (request.querystring != null && methodOverride.matches(request.querystring)) {
+        if (request.querystring != null && methodOverride.matcher(request.querystring).matches()) {
             Matcher matcher = methodOverride.matcher(request.querystring);
             if (matcher.matches()) {
                 if (Logger.isTraceEnabled()) {
@@ -562,7 +561,7 @@ public class Router {
                         List<Object> l = (List<Object>) value;
                         value = l.get(0);
                     }
-                    if (!value.toString().startsWith(":") && !arg.constraint.matches(Utils.urlEncodePath(value.toString()))) {
+                    if (!value.toString().startsWith(":") && !arg.constraint.matcher(Utils.urlEncodePath(value.toString())).matches()) {
                         allRequiredArgsAreHere = false;
                         break;
                     }
@@ -699,12 +698,12 @@ public class Router {
                     ActionRoute matchingRoute = new ActionRoute();
                     matchingRoute.route = route;
 
-                    for (String group : route.actionArgs) {
-                        String v = matcher.group(group);
+                    for (Map.Entry<String, String> argGroup : route.actionArgGroups.entrySet()) {
+                        String v = matcher.group(argGroup.getValue());
                         if (v == null) {
                             continue;
                         }
-                        matchingRoute.args.put(group, v.toLowerCase());
+                        matchingRoute.args.put(argGroup.getKey(), v.toLowerCase());
                     }
                     matchingRoutes.add(matchingRoute);
                 }
@@ -806,6 +805,11 @@ public class Router {
 
     public static class Route {
 
+        private static final Pattern ANYTHING_PATTERN = Pattern.compile(".*");
+        private static final Pattern customRegexPattern = Pattern.compile("\\{([a-zA-Z_][a-zA-Z_0-9]*)}");
+        private static final Pattern argsPattern = Pattern.compile("\\{<([^>]+)>([a-zA-Z_0-9]+)}");
+        private static final Pattern paramPattern = Pattern.compile("([a-zA-Z_0-9]+):'(.*)'");
+
         /**
          * HTTP method, e.g. "GET".
          */
@@ -815,26 +819,48 @@ public class Router {
          * FIXME - what is this?
          */
         public String action;
-        Pattern actionPattern;
-        List<String> actionArgs = new ArrayList<>(3);
-        String staticDir;
-        boolean staticFile;
-        Pattern pattern;
-        Pattern hostPattern;
-        List<Arg> args = new ArrayList<>(3);
-        Map<String, String> staticArgs = new HashMap<>(3);
-        List<String> formats = new ArrayList<>(1);
-        String host;
-        Arg hostArg = null;
         public int routesFileLine;
         public String routesFile;
-        static final Pattern customRegexPattern = new Pattern("\\{([a-zA-Z_][a-zA-Z_0-9]*)\\}");
-        static final Pattern argsPattern = new Pattern("\\{<([^>]+)>([a-zA-Z_0-9]+)\\}");
-        static final Pattern paramPattern = new Pattern("([a-zA-Z_0-9]+):'(.*)'");
+
+        private final Map<String, String> actionArgGroups = new HashMap<>(3);
+        private final List<Arg> args = new ArrayList<>(3);
+        private final Map<String, String> staticArgs = new HashMap<>(3);
+        private final List<String> formats = new ArrayList<>(1);
+
+        private Pattern actionPattern;
+        private String staticDir;
+        private boolean staticFile;
+        private Pattern pattern;
+        private Pattern hostPattern;
+        private String host;
+        private Arg hostArg = null;
+
+        /**
+         * Translates a route argument name into a valid Java regular expression group name.
+         * Java only allows {@code [A-Za-z][A-Za-z0-9]*}, while Play routes historically
+         * accepted names with underscores.
+         */
+        private static String groupName(String argName) {
+            if (argName.equals("_")) {
+                // "g%04x".formatted((int) '_')
+                // g is required because group name must starts from letter
+                return "g005f";
+            }
+            StringBuilder sb = new StringBuilder(argName.length() + 10);
+            int underscoreNo = 0;
+            for (char ch : argName.toCharArray()) {
+                if (ch == '_') {
+                    sb.append(HexFormat.of().toHexDigits(underscoreNo, 4));
+                } else {
+                    sb.append(ch);
+                }
+            }
+            return sb.toString();
+        }
 
         public void compute() {
             this.host = "";
-            this.hostPattern = new Pattern(".*");
+            this.hostPattern = ANYTHING_PATTERN;
             if (action.startsWith("staticDir:") || action.startsWith("staticFile:")) {
                 // Is there is a host argument, append it.
                 if (!path.startsWith("/")) {
@@ -846,7 +872,7 @@ public class Router {
                         Logger.warn("Static route cannot have a dynamic host name");
                         return;
                     }
-                    this.hostPattern = new Pattern(host.replaceAll("\\.", "\\\\."));
+                    this.hostPattern = Pattern.compile(host.replaceAll("\\.", "\\\\."));
                 }
                 if (!method.equalsIgnoreCase("*") && !method.equalsIgnoreCase("GET")) {
                     Logger.warn("Static route only support GET method");
@@ -855,14 +881,14 @@ public class Router {
             }
             // staticDir
             if (action.startsWith("staticDir:")) {
-                if (!this.path.endsWith("/") && !this.path.equals("/")) {
+                if (!this.path.endsWith("/")) {
                     Logger.warn("The path for a staticDir route must end with / (%s)", this);
                     this.path += "/";
                 }
-                this.pattern = new Pattern("^" + path + "({resource}.*)$");
+                this.pattern = Pattern.compile("^" + path + "(?<resource>.*)$");
                 this.staticDir = action.substring("staticDir:".length());
             } else if (action.startsWith("staticFile:")) {
-                this.pattern = new Pattern("^" + path + "$");
+                this.pattern = Pattern.compile("^" + path + "$");
                 this.staticFile = true;
                 this.staticDir = action.substring("staticFile:".length());
             } else {
@@ -880,8 +906,8 @@ public class Router {
                         Logger.trace("host [" + host + "]");
                     }
 
-                    Matcher m = new Pattern(pattern).matcher(host);
-                    this.hostPattern = new Pattern(pattern);
+                    this.hostPattern = Pattern.compile(pattern);
+                    Matcher m = this.hostPattern.matcher(host);
 
                     if (m.matches()) {
                         if (this.host.contains("{")) {
@@ -899,7 +925,7 @@ public class Router {
                                 // TODO Check that default value is actually
                                 // used for other cases.
                                 hostArg.defaultValue = host;
-                                hostArg.constraint = new Pattern(".*");
+                                hostArg.constraint = ANYTHING_PATTERN;
 
                                 if (Logger.isTraceEnabled()) {
                                     Logger.trace("adding hostArg [" + hostArg + "]");
@@ -912,28 +938,32 @@ public class Router {
 
                 }
                 String patternString = path;
-                patternString = customRegexPattern.replacer("\\{<[^/]+>$1\\}").replace(patternString);
+                patternString = customRegexPattern.matcher(patternString).replaceAll("\\{<[^/]+>$1\\}");
                 Matcher matcher = argsPattern.matcher(patternString);
+                StringBuffer patternBuffer = new StringBuffer();
                 while (matcher.find()) {
                     Arg arg = new Arg();
                     arg.name = matcher.group(2);
-                    arg.constraint = new Pattern(matcher.group(1));
+                    arg.constraint = Pattern.compile(matcher.group(1));
                     args.add(arg);
+                    matcher.appendReplacement(patternBuffer, Matcher.quoteReplacement(
+                            "(?<" + groupName(arg.name) + ">" + arg.constraint.pattern() + ")"));
                 }
-
-                patternString = argsPattern.replacer("({$2}$1)").replace(patternString);
-                this.pattern = new Pattern(patternString);
+                matcher.appendTail(patternBuffer);
+                patternString = patternBuffer.toString();
+                this.pattern = Pattern.compile(patternString);
                 // Action pattern
                 patternString = action;
                 patternString = patternString.replace(".", "[.]");
                 for (Arg arg : args) {
                     if (patternString.contains("{" + arg.name + "}")) {
+                        String group = groupName(arg.name);
                         patternString = patternString.replace("{" + arg.name + "}",
-                                "({" + arg.name + "}" + arg.constraint.toString() + ")");
-                        actionArgs.add(arg.name);
+                                "(?<" + group + ">" + arg.constraint.pattern() + ")");
+                        actionArgGroups.put(arg.name, group);
                     }
                 }
-                actionPattern = new Pattern(patternString, REFlags.IGNORE_CASE);
+                actionPattern = Pattern.compile(patternString, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
             }
         }
 
@@ -958,7 +988,7 @@ public class Router {
                 return;
             }
             params = params.trim();
-            formats.addAll(Arrays.asList(params.split(",")));
+            Collections.addAll(formats, params.split(","));
         }
 
         private boolean contains(String accept) {
@@ -1046,7 +1076,7 @@ public class Router {
                             // Defaultvalue indicates it is a one of these urls.
                             // This is a trick and should be changed.
                             if (arg.defaultValue == null) {
-                                localArgs.put(arg.name, Utils.urlDecodePath(matcher.group(arg.name)));
+                                localArgs.put(arg.name, Utils.urlDecodePath(matcher.group(groupName(arg.name))));
                             }
                         }
                         if (hostArg != null && domain != null) {
